@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -60,11 +61,11 @@ class TestVisualCli(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, "-m", "rea_visual_verify.cli", "--help"],
             cwd=str(repo_root),
-            env={"PYTHONPATH": str(repo_root / "src")},
+            env={**os.environ, "PYTHONPATH": str(repo_root / "src")},
             capture_output=True,
             text=True,
         )
-        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("mutation-gate", proc.stdout)
 
 
