@@ -1,13 +1,25 @@
 # `rea-visual-verify`
 
+[![CI](https://github.com/ibenhanan5757-beep/rea-visual-verify/actions/workflows/ci.yml/badge.svg)](https://github.com/ibenhanan5757-beep/rea-visual-verify/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-green.svg)](https://github.com/ibenhanan5757-beep/rea-visual-verify/releases/tag/v1.0.0)
+
 CPU-only deterministic visual fidelity comparison, infographic layout and OCR numeric-claim parity, and vector design-tree reverse engineering.
 
 - **License:** MIT
 - **Python:** 3.10+ (`numpy`, `pillow`, `scikit-image`; optional `[cv]` and `[dinov2]` extras)
-- **Author:** Benhanan El-Barqie ([ORCID `0009-0006-9744-4223`](https://orcid.org/0009-0006-9744-4223))
-- **Companion Agent Guardrail Package:** [`sci-agent-guard`](https://github.com/ibenhanan5757-beep/sci-agent-guard)
+- **Author:** Benhanan El-Barqie ([ORCID `0009-0006-9744-4223`](https://orcid.org/0009-0006-9744-4223), MAN Insan Cendekia Pekalongan)
+- **Research Portal & Preprint PDF:** [https://ibenhanan5757-beep.github.io/](https://ibenhanan5757-beep.github.io/) · [Preprint & `repro_bundle.zip` (`v1.0.0`)](https://github.com/ibenhanan5757-beep/sci-agent-guard/releases/tag/v1.0.0)
 
 ![Architecture](docs/architecture.svg)
+
+## 3-Stage Verifiable Scientific Pipeline
+
+| Stage | Repository | Responsibility |
+|---|---|---|
+| Stage 1 · Acquisition | [`sci-lit-harvester`](https://github.com/ibenhanan5757-beep/sci-lit-harvester) | Multi-DB search, gap radar, snowballing, retraction check, `_manifest.json` ledger, PDF & AST stoichiometry |
+| Stage 2 · Provenance & Eval | [`sci-agent-guard`](https://github.com/ibenhanan5757-beep/sci-agent-guard) | Consumes `_manifest.json` 1:1, audits JSONL execution traces, `AB/BA` blinding, `STOP@k`, FTS5 routing, stylometry |
+| Stage 3 · Visual Parity | **`rea-visual-verify`** (this repo) | CPU-only SSIM, EdgeIoU, CIELAB $\Delta E_{2000}$, INT8 DINOv2, infographic OKLab/OCR parity, Figma/vector mutation gate |
 
 ## Why `rea-visual-verify`?
 
