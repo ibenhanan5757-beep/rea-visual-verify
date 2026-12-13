@@ -108,6 +108,22 @@ class TestDesignTree(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertEqual(res["mean_foreground_iou"], 0.0)
 
+    def test_mutation_gate_blocks_one_bit_hex_tweak(self) -> None:
+        ref = _sample_tree(offset_x=0, offset_y=0, fill_surface="#FFFFFF")
+        one_bit_tweak = {
+            "width": 1080,
+            "height": 1350,
+            "layers": [
+                {"id": "1", "name": "bg_backdrop", "type": "RECTANGLE", "x": 0, "y": 0, "w": 1080, "h": 1350, "fill": "#F4EFE7"},
+                {"id": "3", "name": "panel_stats", "type": "FRAME", "x": 550, "y": 700, "w": 300, "h": 300, "fill": "#FFFFFE"},
+                {"id": "4", "name": "badge_source", "type": "FRAME", "x": 600, "y": 1100, "w": 180, "h": 50, "fill": "#D87706"},
+            ],
+        }
+        res = evaluate_mutation_gate(one_bit_tweak, ref, min_palette_shift=1)
+        self.assertFalse(res["ok"])
+        self.assertGreaterEqual(res["palette_symmetric_diff"], 2)
+        self.assertEqual(res["perceptual_palette_shift"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+from skimage.color import deltaE_ciede2000, rgb2lab
+
 
 def classify_depth(layer_name: str, rw: float, rh: float, ry: float, ltype: str) -> str:
     """Assign a design-tree node into a 5-layer stratigraphy (L0..L4)."""
@@ -112,12 +115,52 @@ def decompose_design_tree(tree: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _hex_to_rgb_unit(hex_color: str) -> tuple[float, float, float] | None:
+    s = hex_color.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(ch * 2 for ch in s)
+    if len(s) != 6:
+        return None
+    try:
+        return (int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0)
+    except ValueError:
+        return None
+
+
+def _perceptual_palette_shift_count(cand_fills: set[str], ref_fills: set[str], min_delta_e: float) -> int:
+    """Count surface fills differing by >= `min_delta_e` CIEDE2000, blocking 1-bit hex tweaks."""
+    cand_rgb = [rgb for rgb in (_hex_to_rgb_unit(c) for c in sorted(cand_fills)) if rgb is not None]
+    ref_rgb = [rgb for rgb in (_hex_to_rgb_unit(c) for c in sorted(ref_fills)) if rgb is not None]
+    if not cand_rgb and not ref_rgb:
+        return 0
+    if not cand_rgb or not ref_rgb:
+        return max(len(cand_rgb), len(ref_rgb))
+
+    cand_lab = rgb2lab(np.array(cand_rgb, dtype=np.float64).reshape(-1, 1, 3)).reshape(-1, 3)
+    ref_lab = rgb2lab(np.array(ref_rgb, dtype=np.float64).reshape(-1, 1, 3)).reshape(-1, 3)
+
+    novel_cand = 0
+    for cl in cand_lab:
+        dists = [float(deltaE_ciede2000(cl.reshape(1, 1, 3), rl.reshape(1, 1, 3))[0, 0]) for rl in ref_lab]
+        if min(dists) >= min_delta_e:
+            novel_cand += 1
+
+    retired_ref = 0
+    for rl in ref_lab:
+        dists = [float(deltaE_ciede2000(rl.reshape(1, 1, 3), cl.reshape(1, 1, 3))[0, 0]) for cl in cand_lab]
+        if min(dists) >= min_delta_e:
+            retired_ref += 1
+
+    return novel_cand + retired_ref
+
+
 def evaluate_mutation_gate(
     candidate_tree: dict[str, Any],
     reference_tree: dict[str, Any],
     *,
     max_mean_iou: float = 0.72,
     min_palette_shift: int = 1,
+    min_palette_delta_e: float = 5.0,
 ) -> dict[str, Any]:
     """Ensure a mutated design does not remain an unacceptably close 1:1 copy of a reference skeleton."""
     cand = decompose_design_tree(candidate_tree)
@@ -135,12 +178,15 @@ def evaluate_mutation_gate(
     cand_fills = set(cand["color_roles"]["surface_fill"])
     ref_fills = set(ref["color_roles"]["surface_fill"])
     palette_diff = len(cand_fills.symmetric_difference(ref_fills))
+    perceptual_shift = _perceptual_palette_shift_count(cand_fills, ref_fills, min_palette_delta_e)
 
-    passed = mean_iou <= max_mean_iou and palette_diff >= min_palette_shift
+    passed = mean_iou <= max_mean_iou and perceptual_shift >= min_palette_shift
     return {
         "ok": passed,
         "mean_foreground_iou": mean_iou,
         "max_allowed_iou": max_mean_iou,
         "palette_symmetric_diff": palette_diff,
+        "perceptual_palette_shift": perceptual_shift,
+        "min_palette_delta_e": min_palette_delta_e,
         "min_required_palette_shift": min_palette_shift,
     }
