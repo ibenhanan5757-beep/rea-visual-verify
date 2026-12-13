@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rea-visual-verify"
+version = "1.0.0"
+description = "CPU-only deterministic 1:1 visual fidelity comparison, infographic layout and OCR numeric-claim parity, and vector design-tree reverse engineering."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Benhanan El-Barqie", email = "ibenhanan5757@gmail.com" },
+]
+keywords = ["computer-vision", "visual-verification", "infographics", "design-tree", "scientific-figures"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+  "numpy>=1.24",
+  "pillow>=10.0",
+  "scikit-image>=0.21",
+]
+
+[project.optional-dependencies]
+cv = ["opencv-python-headless>=4.8"]
+dinov2 = ["onnxruntime>=1.17"]
+all = ["opencv-python-headless>=4.8", "onnxruntime>=1.17"]
+
+[project.urls]
+Homepage = "https://github.com/ibenhanan5757-beep/rea-visual-verify"
+Repository = "https://github.com/ibenhanan5757-beep/rea-visual-verify"
+Issues = "https://github.com/ibenhanan5757-beep/rea-visual-verify/issues"
+
+[project.scripts]
+rea-verify = "rea_visual_verify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

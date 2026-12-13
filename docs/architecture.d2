@@ -1,0 +1,65 @@
+direction: right
+
+vars: {
+  d2-config: {
+    pad: 18
+  }
+}
+
+classes: {
+  input: {
+    style: {
+      fill: "#f8fafc"
+      stroke: "#334155"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+  module: {
+    style: {
+      fill: "#eef2ff"
+      stroke: "#1d4ed8"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+  gate: {
+    style: {
+      fill: "#ecfdf5"
+      stroke: "#047857"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+}
+
+ref_img: "Rendered Visual /\nReference PNG" {
+  class: input
+}
+
+tree_json: "Vector Scene Graph /\nFigma JSON" {
+  class: input
+}
+
+vmatch: "visual_match\nSSIM + Canny EdgeIoU\nCIELAB dE2000 + DINOv2 INT8" {
+  class: module
+}
+
+pdec: "poster_decompose\nOKLab + WCAG 2.1 + FTS5/MMR\nOCR Numeric-Claim Parity" {
+  class: module
+}
+
+dtree: "design_tree\nL0-L4 Stratigraphy + Z1-Z4\nAnti-1:1 Mutation Gate" {
+  class: module
+}
+
+report: "Diagnostic Strip + Crops\n& Deterministic Gate Verdict" {
+  class: gate
+}
+
+ref_img -> vmatch: "1:1 pixel & patch diff"
+ref_img -> pdec: "Palette & OCR parity"
+tree_json -> dtree: "Layer & role extraction"
+vmatch -> report
+pdec -> report
+dtree -> report
