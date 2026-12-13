@@ -108,6 +108,17 @@ class TestVisualMatch(unittest.TestCase):
             self.assertTrue(0.0 <= x0 < x1 <= 1.0)
             self.assertTrue(0.0 <= y0 < y1 <= 1.0)
 
+    def test_inverted_images_clamp_composite_non_negative(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ref = root / "black.png"
+            cand = root / "white.png"
+            Image.new("RGB", (120, 90), (0, 0, 0)).save(ref)
+            Image.new("RGB", (120, 90), (255, 255, 255)).save(cand)
+            res = compare_visual_pair(cand, ref)
+            self.assertGreaterEqual(res["composite_fidelity"], 0.0)
+            self.assertLessEqual(res["composite_fidelity"], 100.0)
+
 
 if __name__ == "__main__":
     unittest.main()

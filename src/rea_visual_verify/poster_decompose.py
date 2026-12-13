@@ -216,17 +216,37 @@ def retrieve_mmr_references(
     return selected
 
 
+DEFAULT_OCR_IGNORE_TOKENS = {"1", "2", "3", "4", "5", "2025", "2026"}
+_OCR_VALID_UNITS = {
+    "s", "ms", "min", "h", "hr", "d", "b", "kb", "mb", "gb", "tb",
+    "k", "m", "px", "pt", "dpi", "x", "st", "nd", "rd", "th",
+}
+
+
 def _extract_numeric_strings(text: str) -> set[str]:
     tokens: set[str] = set()
-    for m in re.finditer(r"\d+(?:[.,]\d+)?%?", text):
-        raw = m.group(0).replace(",", ".")
-        if raw.endswith("%"):
-            num = raw[:-1].rstrip(".")
-            tokens.add(num + "%")
-            tokens.add(num)
+    for m in re.finditer(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?%?|\d+(?:[.,]\d+)?%?", text):
+        raw = m.group(0)
+        is_pct = raw.endswith("%")
+        core = raw[:-1] if is_pct else raw
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", core):
+            norm = core.replace(",", "").rstrip(".")
         else:
-            tokens.add(raw.rstrip("."))
+            norm = core.replace(",", ".").rstrip(".")
+        if is_pct:
+            tokens.add(norm + "%")
+        tokens.add(norm)
     return tokens
+
+
+def _detect_corrupted_ocr_tokens(text: str) -> list[str]:
+    bad: list[str] = []
+    for m in re.finditer(r"\b(\d+)([A-Za-z]+)\b", text):
+        if m.group(2).lower() not in _OCR_VALID_UNITS:
+            bad.append(m.group(0))
+    for m in re.finditer(r"\b(?:[OoIl]\.\d+|\d+\.[A-Za-z]+)\b", text):
+        bad.append(m.group(0))
+    return sorted(set(bad))
 
 
 def check_ocr_claim_parity(
@@ -236,15 +256,17 @@ def check_ocr_claim_parity(
     ignore_tokens: set[str] | None = None,
 ) -> dict[str, Any]:
     """Verify subset accuracy: every statistic rendered in a figure/poster must exist in the verified claim bank."""
-    ignores = {t.strip() for t in (ignore_tokens or {"1", "2", "3", "4", "5", "2025", "2026"})}
+    ignores = DEFAULT_OCR_IGNORE_TOKENS if ignore_tokens is None else {t.strip() for t in ignore_tokens}
     rendered_nums = {t for t in _extract_numeric_strings(rendered_text) if t not in ignores}
     verified_nums = _extract_numeric_strings(verified_claim_text)
+    corrupted = _detect_corrupted_ocr_tokens(rendered_text)
 
     unverified = sorted(
         tok for tok in rendered_nums if tok not in verified_nums and tok.rstrip("%") not in verified_nums
     )
     return {
-        "ok": len(unverified) == 0,
+        "ok": len(unverified) == 0 and len(corrupted) == 0,
         "rendered_token_count": len(rendered_nums),
         "unverified_rendered_numbers": unverified,
+        "corrupted_ocr_tokens": corrupted,
     }

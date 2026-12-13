@@ -227,10 +227,12 @@ def compare_visual_pair(
             if v_r is not None and v_c is not None:
                 dino_cos = round(float(np.dot(v_r, v_c)), 4)
 
+        ssim_clamped = max(0.0, min(1.0, float(ssim_val)))
         if dino_cos is not None:
-            composite = (0.40 * dino_cos + 0.25 * edge_iou + 0.20 * float(ssim_val) + 0.15 * color_sim) * 100.0
+            dino_clamped = max(0.0, min(1.0, float(dino_cos)))
+            composite = (0.40 * dino_clamped + 0.25 * edge_iou + 0.20 * ssim_clamped + 0.15 * color_sim) * 100.0
         else:
-            composite = (0.40 * edge_iou + 0.35 * float(ssim_val) + 0.25 * color_sim) * 100.0
+            composite = (0.40 * edge_iou + 0.35 * ssim_clamped + 0.25 * color_sim) * 100.0
 
         metrics: dict[str, Any] = {
             "shot_id": sid,

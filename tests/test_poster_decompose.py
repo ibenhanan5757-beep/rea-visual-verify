@@ -86,6 +86,16 @@ class TestPosterDecompose(unittest.TestCase):
         ok_res = check_ocr_claim_parity("Figure 1: 74,2% across 60 cases (2026)", verified)
         self.assertTrue(ok_res["ok"])
 
+    def test_check_ocr_claim_parity_thousands_empty_ignore_and_corruptions(self) -> None:
+        self.assertTrue(check_ocr_claim_parity("Population 1,200 and 1,000,000 samples", "Tested 1200 to 1000000 items")["ok"])
+        self.assertFalse(check_ocr_claim_parity("Population 1,200 samples", "Mean 1.2 samples")["ok"])
+        strict_res = check_ocr_claim_parity("Figure 4 in 2026", "Figure 3 in 2025", ignore_tokens=set())
+        self.assertFalse(strict_res["ok"])
+        self.assertIn("2026", strict_res["unverified_rendered_numbers"])
+        corrupt_res = check_ocr_claim_parity("Claims 4l over 12", "Claims 44 over 12")
+        self.assertFalse(corrupt_res["ok"])
+        self.assertIn("4l", corrupt_res["corrupted_ocr_tokens"])
+
     def test_retrieve_mmr_references_handles_empty_and_no_match(self) -> None:
         self.assertEqual(retrieve_mmr_references([], "editorial"), [])
         refs = [{"id": "X1", "title": "Chart", "tags": ["bar"]}]
